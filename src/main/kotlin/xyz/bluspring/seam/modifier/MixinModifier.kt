@@ -1,11 +1,13 @@
 package xyz.bluspring.seam.modifier
 
-import org.objectweb.asm.tree.ClassNode
-import org.objectweb.asm.tree.MethodNode
+import xyz.bluspring.seam.analysis.ModifierContext
 
-interface MixinModifier<T> {
+interface MixinModifier<T : Any> {
     /**
-     *
+     * Analyzes a class for modifiers to be applied.
+     * Do not modify the class at this point.
      */
-    fun analyze(mixinOwner: ClassNode, mixinMethod: MethodNode): T?
+    fun analyze(context: ModifierContext.Analyzer<T>)
+
+    fun apply(context: ModifierContext, data: T)
 }

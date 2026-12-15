@@ -4,6 +4,12 @@ import com.llamalad7.mixinextras.expression.Definition
 import com.llamalad7.mixinextras.expression.Definitions
 import com.llamalad7.mixinextras.expression.Expression
 import com.llamalad7.mixinextras.expression.Expressions
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue
+import com.llamalad7.mixinextras.injector.ModifyReceiver
+import com.llamalad7.mixinextras.injector.ModifyReturnValue
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import com.llamalad7.mixinextras.sugar.Local
 import com.llamalad7.mixinextras.sugar.ref.*
 import org.objectweb.asm.Type
@@ -24,6 +30,7 @@ object MixinTypes {
     @JvmField val SHADOW: Type = Type.getType(Shadow::class.java)
     @JvmField val OVERWRITE: Type = Type.getType(Overwrite::class.java)
     @JvmField val INJECT: Type = Type.getType(Inject::class.java)
+    @JvmField val REDIRECT: Type = Type.getType(Redirect::class.java)
     @JvmField val MODIFY_ARG: Type = Type.getType(ModifyArg::class.java)
     @JvmField val MODIFY_ARGS: Type = Type.getType(ModifyArgs::class.java)
     @JvmField val MODIFY_VARIABLE: Type = Type.getType(ModifyVariable::class.java)
@@ -32,6 +39,13 @@ object MixinTypes {
     @JvmField val AT: Type = Type.getType(At::class.java)
 
     // MixinExtras annotations
+    @JvmField val WRAP_OPERATION: Type = Type.getType(WrapOperation::class.java)
+    @JvmField val WRAP_WITH_CONDITION: Type = Type.getType(WrapWithCondition::class.java)
+    @JvmField val MODIFY_EXPRESSION_VALUE: Type = Type.getType(ModifyExpressionValue::class.java)
+    @JvmField val MODIFY_RETURN_VALUE: Type = Type.getType(ModifyReturnValue::class.java)
+    @JvmField val MODIFY_RECEIVER: Type = Type.getType(ModifyReceiver::class.java)
+    @JvmField val WRAP_METHOD: Type = Type.getType(WrapMethod::class.java)
+
     @JvmField val LOCAL: Type = Type.getType(Local::class.java)
     @JvmField val EXPRESSION: Type = Type.getType(Expression::class.java)
     @JvmField val EXPRESSIONS: Type = Type.getType(Expressions::class.java)
