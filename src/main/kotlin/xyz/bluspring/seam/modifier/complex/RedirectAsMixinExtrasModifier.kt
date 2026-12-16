@@ -5,9 +5,9 @@ import xyz.bluspring.seam.MixinTypes
 import xyz.bluspring.seam.analysis.ModifierContext
 import xyz.bluspring.seam.modifier.MixinModifier
 
-// @Redirect annotations -> @WrapOperation
 object RedirectAsMixinExtrasModifier : MixinModifier<RedirectAsMixinExtrasModifier.RedirectData> {
     override fun analyze(context: ModifierContext.Analyzer<RedirectData>) {
+        // @Redirect annotations -> @WrapOperation
         context.findMethodsWithAnnotation(MixinTypes.REDIRECT)
             .forEach { methodNode ->
 
