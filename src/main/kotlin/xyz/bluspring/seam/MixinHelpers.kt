@@ -3,7 +3,6 @@ package xyz.bluspring.seam
 import org.objectweb.asm.Type
 import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
-import org.spongepowered.asm.mixin.injection.selectors.MemberMatcher
 
 object MixinHelpers {
     private fun <E> mergeNullableCollections(vararg collections: Collection<E>?): Collection<E> {
@@ -47,22 +46,22 @@ object MixinHelpers {
         return map
     }
 
-    fun tryExtractMemberTargetFromAt(annotationNode: AnnotationNode): DecomposedMemberTarget? {
-        if (annotationNode.desc != MixinTypes.AT.descriptor)
-            throw IllegalArgumentException("Invalid annotation ${annotationNode.desc}!")
-
-        val values = annotationValuesToMap(annotationNode.values)
-        val targetString = values["target"] ?: return null
-
-        // TODO: for future me, look at this class ffs
-        MemberMatcher.parse("", null)
-
-        return when (values["value"]) {
-            "FIELD" -> {
-
-            }
-        }
-    }
+//    fun tryExtractMemberTargetFromAt(annotationNode: AnnotationNode): DecomposedMemberTarget? {
+//        if (annotationNode.desc != MixinTypes.AT.descriptor)
+//            throw IllegalArgumentException("Invalid annotation ${annotationNode.desc}!")
+//
+//        val values = annotationValuesToMap(annotationNode.values)
+//        val targetString = values["target"] ?: return null
+//
+//        // TODO: for future me, look at this class ffs
+//        MemberMatcher.parse("", null)
+//
+//        return when (values["value"]) {
+//            "FIELD" -> {
+//
+//            }
+//        }
+//    }
 
     fun getMixinClassTargets(
         classNode: ClassNode,

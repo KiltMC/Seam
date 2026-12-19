@@ -5,17 +5,14 @@ import xyz.bluspring.seam.MixinTypes
 import xyz.bluspring.seam.analysis.ModifierContext
 import xyz.bluspring.seam.modifier.MixinModifier
 
-object RedirectAsMixinExtrasModifier : MixinModifier<RedirectAsMixinExtrasModifier.RedirectData> {
-    override fun analyze(context: ModifierContext.Analyzer<RedirectData>) {
+object RedirectAsMixinExtrasModifier : MixinModifier.Complex {
+    override val version: Int = 1
+
+    override fun apply(context: ModifierContext) {
         // @Redirect annotations -> @WrapOperation
-        context.findMethodsWithAnnotation(MixinTypes.REDIRECT)
-            .forEach { methodNode ->
+        context.findMethodsWithAnnotation(MixinTypes.REDIRECT) { methodNode, annotation ->
 
-            }
-    }
-
-    override fun apply(context: ModifierContext, data: RedirectData) {
-        TODO("Not yet implemented")
+        }
     }
 
     @JvmRecord

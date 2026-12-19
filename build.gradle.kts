@@ -12,6 +12,7 @@ repositories {
 dependencies {
     implementation(libs.mixin)
     implementation(libs.mixin.extras)
+    implementation(libs.slf4j)
     testImplementation(kotlin("test"))
 }
 

@@ -3,4 +3,4 @@ My current thought process:
 - Modifiers are singleton instances that analyze mixin method signatures, extract a data instance, then a separate "manager"
   should sort these data instances based on the order that these modifiers are registered in. From there, the modifiers can modify the mixin method nodes directly.
   - There should be a registry that allows "addFirst" and "addLast" and other ordering stuff.
--
+- Maybe analyze can be fully parallel, while apply is singled?
