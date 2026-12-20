@@ -3,6 +3,8 @@ package xyz.bluspring.seam
 import org.objectweb.asm.Type
 import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
+import xyz.bluspring.seam.analysis.annotation.AtData
+import xyz.bluspring.seam.analysis.annotation.SliceData
 
 object MixinHelpers {
     private fun <E> mergeNullableCollections(vararg collections: Collection<E>?): Collection<E> {
@@ -17,10 +19,13 @@ object MixinHelpers {
         return merged
     }
 
-    fun mapToAnnotationValues(map: Map<String, Any>): List<Any> {
+    fun mapToAnnotationValues(map: Map<String, Any?>): List<Any> {
         val values = mutableListOf<Any>()
 
-        for ((key, v) in map) {
+        for ([key, v] in map) {
+            if (v == null)
+                continue
+
             values.add(key)
             values.add(v)
         }
@@ -282,5 +287,35 @@ object MixinHelpers {
         if (current.isNotEmpty())
             split.add(current.joinToString(""))
         return split
+    }
+
+    @JvmStatic
+    fun Map<String, Any>.getMixinMethodTargets(): Collection<String> {
+        val value = this["method"] ?: return emptyList()
+        return when (value) {
+            is String -> listOf(value)
+            is List<*> -> value as List<String>
+            else -> emptyList()
+        }
+    }
+
+    @JvmStatic
+    fun Map<String, Any>.getMixinAtTargets(): Collection<AtData> {
+        val value = this["at"] ?: return emptyList()
+        return when (value) {
+            is AnnotationNode -> listOf(AtData.fromData(annotationValuesToMap(value.values)))
+            is List<*> -> (value as List<AnnotationNode>).map { AtData.fromData(annotationValuesToMap(it.values)) }
+            else -> emptyList()
+        }
+    }
+
+    @JvmStatic
+    fun Map<String, Any>.getMixinSlices(): Collection<SliceData> {
+        val value = this["slice"] ?: return emptyList()
+        return when (value) {
+            is AnnotationNode -> listOf(SliceData.fromData(annotationValuesToMap(value.values)))
+            is List<*> -> (value as List<AnnotationNode>).map { SliceData.fromData(annotationValuesToMap(it.values)) }
+            else -> emptyList()
+        }
     }
 }

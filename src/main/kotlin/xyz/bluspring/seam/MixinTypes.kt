@@ -37,6 +37,9 @@ object MixinTypes {
     @JvmField val MODIFY_CONSTANT: Type = Type.getType(ModifyConstant::class.java)
 
     @JvmField val AT: Type = Type.getType(At::class.java)
+    @JvmField val DESC: Type = Type.getType(Desc::class.java)
+    @JvmField val NEXT: Type = Type.getType(Next::class.java)
+    @JvmField val SLICE: Type = Type.getType(Slice::class.java)
 
     // MixinExtras annotations
     @JvmField val WRAP_OPERATION: Type = Type.getType(WrapOperation::class.java)

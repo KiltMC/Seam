@@ -1,5 +1,6 @@
 package xyz.bluspring.seam
 
+import xyz.bluspring.seam.modifier.CachingMixinModifier
 import xyz.bluspring.seam.modifier.MixinModifier
 import xyz.bluspring.seam.modifier.complex.LocalVariableRedirectorModifier
 import xyz.bluspring.seam.modifier.complex.RedirectAsMixinExtrasModifier
@@ -60,5 +61,18 @@ object MixinModifications {
         }
 
         return modifier
+    }
+    
+    @JvmStatic
+    fun clearCaches() {
+        for (modifier in this.simpleModifiers) {
+            if (modifier is CachingMixinModifier)
+                modifier.clearCache()
+        }
+
+        for (modifier in this.complexModifiers) {
+            if (modifier is CachingMixinModifier)
+                modifier.clearCache()
+        }
     }
 }

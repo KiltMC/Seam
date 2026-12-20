@@ -5,13 +5,15 @@ import org.objectweb.asm.Type
 import org.objectweb.asm.tree.*
 import org.spongepowered.asm.mixin.injection.At
 import org.spongepowered.asm.mixin.injection.Constant
-import org.spongepowered.asm.mixin.injection.Slice
+import org.spongepowered.asm.mixin.injection.InjectionPoint
 import org.spongepowered.asm.mixin.injection.selectors.MatchResult
 import org.spongepowered.asm.mixin.injection.struct.MemberInfo
 import org.spongepowered.asm.util.Bytecode
 import org.spongepowered.asm.util.Constants
 import xyz.bluspring.seam.MixinHelpers
 import xyz.bluspring.seam.Seam
+import xyz.bluspring.seam.analysis.annotation.AtData
+import xyz.bluspring.seam.analysis.annotation.SliceData
 import java.util.function.BiConsumer
 
 interface ModifierContext {
@@ -100,13 +102,18 @@ interface ModifierContext {
         }
     }
 
+    fun tryResolveTargets(methodTarget: String, atTargets: Collection<AtData>, slice: Collection<SliceData> = emptyList()): Map<Pair<ClassNode, MethodNode>, Collection<AbstractInsnNode>> {
+        return this.tryResolveTargets(this.findTargetMethods(methodTarget), atTargets, slice)
+    }
+
     // btw, it's not our job to yell when a target can't be found. that's a future us problem.
     // We can however just warn.
-    fun tryResolveTargets(methodTarget: String, atTargets: List<At>, slice: List<Slice> = emptyList()): Map<MethodNode, Collection<AbstractInsnNode>> {
-        val targetMethods = this.findTargetMethods(methodTarget)
-        val targetMap = mutableMapOf<MethodNode, MutableList<AbstractInsnNode>>()
+    fun tryResolveTargets(targetMethods: Collection<Pair<ClassNode, MethodNode>>, atTargets: Collection<AtData>, slice: Collection<SliceData> = emptyList()): Map<Pair<ClassNode, MethodNode>, Collection<AbstractInsnNode>> {
+        val targetMap = mutableMapOf<Pair<ClassNode, MethodNode>, MutableList<AbstractInsnNode>>()
 
-        for (methodNode in targetMethods) {
+        for (pair in targetMethods) {
+            val [classNode, methodNode] = pair
+
             val sliceTargets = slice.mapNotNull {
                 val context = resolveSliceContext(methodNode, it) ?: return@mapNotNull null
                 it.id to context
@@ -116,13 +123,13 @@ interface ModifierContext {
                 val slice = sliceTargets[at.slice]
 
                 if (slice == null) {
-                    Seam.LOGGER.warn("Could not resolve slice \"${at.slice}\" of ${this.mixinClass.name}#$methodTarget!")
+                    Seam.LOGGER.warn("Could not resolve slice \"${at.slice}\" in ${this.mixinClass.name}!")
                     continue
                 }
 
                 val targets = this.findMatchingInsns(slice, at)
                 if (targets.isNotEmpty()) {
-                    targetMap.computeIfAbsent(methodNode) { mutableListOf() }
+                    targetMap.computeIfAbsent(pair) { mutableListOf() }
                         .addAll(targets)
                 }
             }
@@ -131,12 +138,11 @@ interface ModifierContext {
         return targetMap
     }
 
-    // TODO: At needs to be AnnotationNode instead... :D
     // TODO: handle @Desc
     /**
      * Essentially... this is a big reimplementation of being able to get every single mixin [At] target.
      */
-    fun findMatchingInsns(insnList: Iterable<AbstractInsnNode>, at: At): Collection<AbstractInsnNode> {
+    fun findMatchingInsns(insnList: Iterable<AbstractInsnNode>, at: AtData, defaultSpecifier: InjectionPoint.Specifier = InjectionPoint.Specifier.ALL): Collection<AbstractInsnNode> {
         val targetInfo by lazy {
             MemberInfo.parse(at.target, null)
         }
@@ -187,10 +193,10 @@ interface ModifierContext {
         var lastOpcode = 0
 
         for (insnNode in insnList) {
-            when (at.value) {
+            when (at.injectionPoint) {
                 "INVOKE", "INVOKE_ASSIGN", "INVOKE_STRING", "FIELD" -> {
-                    if (((at.value == "INVOKE" || at.value == "INVOKE_ASSIGN" || at.value == "INVOKE_STRING") && insnNode is MethodInsnNode)
-                        || (at.value == "FIELD" && insnNode is FieldInsnNode)
+                    if (((at.injectionPoint == "INVOKE" || at.injectionPoint == "INVOKE_ASSIGN" || at.injectionPoint == "INVOKE_STRING") && insnNode is MethodInsnNode)
+                        || (at.injectionPoint == "FIELD" && insnNode is FieldInsnNode)
                     ) {
                         val nodeInfo = MemberInfo(insnNode)
 
@@ -307,17 +313,35 @@ interface ModifierContext {
         }
 
         // need to look for the init and figure out if we're correct.
-        if (at.value == "NEW" && at.target.contains("(")) {
+        if (at.injectionPoint == "NEW" && at.target.contains("(")) {
             for (insnNode in candidates) {
                 if (insnNode is TypeInsnNode && findInitNodeFor(insnList, insnNode, at.target.replaceAfter(")", "").replaceBefore("(", "")) != null)
                     insns.add(insnNode)
             }
         }
 
-        if (at.value == "TAIL")
+        if (at.injectionPoint == "TAIL")
             return listOf(insns.last())
 
-        return insns
+        if (insns.isEmpty())
+            return emptyList()
+
+        val specifier = if (at.specifier != InjectionPoint.Specifier.DEFAULT)
+            at.specifier
+        else defaultSpecifier
+
+        return when (specifier) {
+            InjectionPoint.Specifier.ALL -> insns
+            InjectionPoint.Specifier.FIRST -> listOf(insns.first())
+            InjectionPoint.Specifier.LAST -> listOf(insns.last())
+            InjectionPoint.Specifier.ONE -> {
+                if (insns.size > 1)
+                    emptyList()
+                else
+                    insns
+            }
+            InjectionPoint.Specifier.DEFAULT -> throw IllegalStateException()
+        }
     }
 
     // copy of BeforeNew.findInitNodeFor
@@ -341,11 +365,11 @@ interface ModifierContext {
         return null
     }
 
-    fun resolveSliceContext(methodNode: MethodNode, slice: Slice): Collection<AbstractInsnNode>? {
+    fun resolveSliceContext(methodNode: MethodNode, slice: SliceData): Collection<AbstractInsnNode>? {
         val insns = methodNode.instructions.toList()
-        val from = this.findMatchingInsns(insns, slice.from).firstOrNull()
+        val from = this.findMatchingInsns(insns, slice.from, InjectionPoint.Specifier.FIRST).firstOrNull()
             ?: return null
-        val to = this.findMatchingInsns(insns, slice.to).firstOrNull()
+        val to = this.findMatchingInsns(insns, slice.to, InjectionPoint.Specifier.FIRST).firstOrNull()
             ?: return null
 
         val insnList = mutableListOf<AbstractInsnNode>()
@@ -369,24 +393,24 @@ interface ModifierContext {
         return insnList
     }
 
-    fun findTargetMethods(methodTarget: String): Collection<MethodNode> {
+    fun findTargetMethods(methodTarget: String): Collection<Pair<ClassNode, MethodNode>> {
         // usually dynamic targets. we don't need dynamic targets.
         if (methodTarget.startsWith("@"))
             return emptyList()
 
-        val weakTargets = mutableListOf<MethodNode>()
-        val targets = mutableListOf<MethodNode>()
+        val weakTargets = mutableListOf<Pair<ClassNode, MethodNode>>()
+        val targets = mutableListOf<Pair<ClassNode, MethodNode>>()
         val targetInfo = MemberInfo.parse(methodTarget, null)
 
         for (classNode in this.targetClasses) {
             for (methodNode in classNode.methods) {
                 val matchResult = targetInfo.matches(classNode.name, methodNode.name, methodNode.desc)
                 if (matchResult.isMatch) {
-                    targets.add(methodNode)
+                    targets.add(classNode to methodNode)
                     if (matchResult.isExactMatch)
                         break
                 } else if (matchResult == MatchResult.WEAK) {
-                    weakTargets.add(methodNode)
+                    weakTargets.add(classNode to methodNode)
                 }
             }
         }
