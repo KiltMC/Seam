@@ -17,21 +17,4 @@ object LocalVariableRedirectorModifier : MixinModifier.Complex {
             }
         }
     }
-
-    sealed interface LocalInfo {
-        val type: Type
-
-        // For name annotations
-        @JvmRecord
-        data class NamedLocal(override val type: Type, val name: String) : LocalInfo
-
-        // For index annotations
-        @JvmRecord
-        data class IndexedLocal(override val type: Type, val index: Int) : LocalInfo
-    }
-
-    sealed interface LocalVariableData {
-        @JvmRecord data class InjectorData(val locals: List<LocalInfo>)
-        @JvmRecord data class ModifyVariableData(val info: LocalInfo)
-    }
 }

@@ -91,7 +91,7 @@ object MixinHelpers {
         return targetClasses
     }
 
-    fun nestedModifyAnnotations(annotations: MutableList<AnnotationNode>, modifier: (AnnotationNode) -> Unit) {
+    fun nestedModifyAnnotations(annotations: Collection<AnnotationNode>, modifier: (AnnotationNode) -> Unit) {
         for (annotation in annotations) {
             modifier(annotation)
 

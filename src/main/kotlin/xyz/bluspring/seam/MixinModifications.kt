@@ -3,6 +3,7 @@ package xyz.bluspring.seam
 import xyz.bluspring.seam.modifier.MixinModifier
 import xyz.bluspring.seam.modifier.complex.LocalVariableRedirectorModifier
 import xyz.bluspring.seam.modifier.complex.RedirectAsMixinExtrasModifier
+import xyz.bluspring.seam.util.insertAfter
 import xyz.bluspring.seam.util.insertBefore
 
 object MixinModifications {
@@ -52,8 +53,8 @@ object MixinModifications {
     @JvmStatic
     fun <T : MixinModifier> registerAfter(after: MixinModifier, modifier: T): T {
         when (modifier) {
-            is MixinModifier.Simple if after is MixinModifier.Simple -> this.simpleModifiers.insertBefore(after, modifier)
-            is MixinModifier.Complex if after is MixinModifier.Complex -> this.complexModifiers.insertBefore(after, modifier)
+            is MixinModifier.Simple if after is MixinModifier.Simple -> this.simpleModifiers.insertAfter(after, modifier)
+            is MixinModifier.Complex if after is MixinModifier.Complex -> this.complexModifiers.insertAfter(after, modifier)
 
             else -> throw IllegalArgumentException("Mismatching modifier types between $after and $modifier!")
         }
