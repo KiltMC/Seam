@@ -1,11 +1,9 @@
 package xyz.bluspring.seam.modifier.complex
 
+import org.objectweb.asm.Label
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
-import org.objectweb.asm.tree.FieldInsnNode
-import org.objectweb.asm.tree.MethodInsnNode
-import org.objectweb.asm.tree.MethodNode
-import org.objectweb.asm.tree.VarInsnNode
+import org.objectweb.asm.tree.*
 import org.spongepowered.asm.mixin.injection.struct.MemberInfo
 import xyz.bluspring.seam.analysis.ModifierContext
 import xyz.bluspring.seam.modifier.MixinModifier
@@ -83,6 +81,54 @@ object RedirectAsMixinExtrasModifier : MixinModifier.Complex {
             if (targetInfo == null)
                 return@findMethodsWithAnnotation
 
+            // make sure we know whether it is actually static.
+            if (isStatic) {
+                for (insnNode in methodNode.instructions) {
+                    if (targetInfo.isField && insnNode is FieldInsnNode && insnNode.owner == targetInfo.owner && insnNode.name == targetInfo.name && insnNode.desc == targetInfo.desc) {
+                        isStatic = insnNode.opcode == Opcodes.PUTSTATIC || insnNode.opcode == Opcodes.GETSTATIC
+                        break
+                    } else if (!targetInfo.isField && insnNode is MethodInsnNode && insnNode.owner == targetInfo.owner && insnNode.name == targetInfo.name && insnNode.desc == targetInfo.desc) {
+                        isStatic = insnNode.opcode == Opcodes.INVOKESTATIC
+                        break
+                    }
+                }
+            }
+
+            // okay, double check.
+            if (isStatic) {
+                val methodArgs = Type.getArgumentTypes(methodNode.desc) // ABCDEFG
+                val targetArgs = Type.getArgumentTypes(targetInfo.desc) // ABCDE
+                val targetOwner = Type.getObjectType(targetInfo.owner)
+
+                if (methodArgs.isNotEmpty() && methodArgs[0] == targetOwner) {
+                    var offset = 0
+
+                    for (type in targetArgs) {
+                        if (type != targetOwner)
+                            break
+                        else
+                            offset++
+                    }
+
+                    if (offset != 0) {
+                        var targetOwnerCount = 0
+                        for (type in methodArgs) {
+                            if (type != targetOwner)
+                                break
+                            else
+                                targetOwnerCount++
+                        }
+
+                        // maybe virtual? I might be wrong in my math here.
+                        if (offset >= targetOwnerCount)
+                            isStatic = false
+                    } else {
+                        // okay we're definitely virtual.
+                        isStatic = false
+                    }
+                }
+            }
+
             if (!shouldUseWrapOperation) {
                 if (targetInfo.isField) {
                     // generally we can assume that all PUTFIELD/PUTSTATIC operations are under WrapOperation as-is, so let's make sure
@@ -97,7 +143,7 @@ object RedirectAsMixinExtrasModifier : MixinModifier.Complex {
                     }
                 } else {
                     val argTypeCount = Type.getArgumentTypes(targetInfo.desc).size + (if (isStatic) 0 else 1)
-                    val offset = if (Modifier.isStatic(methodNode.access)) 1 else 0
+                    val offset = if (Modifier.isStatic(methodNode.access)) 0 else 1
 
                     fullOperationCheck@for (insnNode in methodNode.instructions) {
                         if (insnNode is MethodInsnNode) {
@@ -158,11 +204,13 @@ object RedirectAsMixinExtrasModifier : MixinModifier.Complex {
                 shouldUseWrapOperation = true
             }
 
+            val originalLocals = methodNode.localVariables ?: emptyList()
+
             @Suppress("KotlinConstantConditions")
             if (shouldUseWrapOperation) {
                 // @WrapOperation
                 val argTypeCount = Type.getArgumentTypes(targetInfo.desc).size + (if (isStatic) 0 else 1)
-                val offset = if (Modifier.isStatic(methodNode.access)) 1 else 0
+                val offset = if (Modifier.isStatic(methodNode.access)) 0 else 1
 
                 context.mixinClass.methods.remove(methodNode)
                 val originalArgs = Type.getArgumentTypes(methodNode.desc)
@@ -177,7 +225,7 @@ object RedirectAsMixinExtrasModifier : MixinModifier.Complex {
 
                 // okay, we need to make sure we add Operation to the args...
                 modifiedArgs.add(argTypeCount, MixinTypes.OPERATION)
-                originalSignatureArgs.add(argTypeCount, "L${MixinTypes.OPERATION.internalName}<${originalSignatureType}>;")
+                originalSignatureArgs.add(argTypeCount, "L${MixinTypes.OPERATION.internalName}<${BytecodeHelpers.primitiveAsSignature(originalSignatureType)}>;")
 
                 val mv = MethodNode(methodNode.access, methodNode.name, Type.getMethodDescriptor(returnType, *modifiedArgs.toTypedArray()),
                     "${originalSignatureArgs.joinToString(prefix = "(", postfix = ")", separator = "")}$originalSignatureType",
@@ -216,11 +264,13 @@ object RedirectAsMixinExtrasModifier : MixinModifier.Complex {
                         // i was trying to overcomplicate stuff, i could've just done bridges instead actually.
                         val bridgeName = $$"seam$bridge$$${methodNode.name}"
                         val bridgeArgs = modifiedArgs.take(argTypeCount + 1)
+                        val bridgeSig = originalSignatureArgs.take(argTypeCount + 1)
                         val bridgeDesc = Type.getMethodDescriptor(returnType, *bridgeArgs.toTypedArray())
 
-                        val bridgeMv = context.mixinClass.visitMethod((if (Modifier.isStatic(methodNode.access)) Opcodes.ACC_STATIC else 0) or Opcodes.ACC_PRIVATE or Opcodes.ACC_SYNTHETIC,
+                        // always make it static, so we don't need to worry about calling "this".
+                        val bridgeMv = context.mixinClass.visitMethod(Opcodes.ACC_STATIC or Opcodes.ACC_PRIVATE or Opcodes.ACC_SYNTHETIC,
                             bridgeName, bridgeDesc,
-                            "(${originalSignatureArgs.take(argTypeCount + 1).joinToString(prefix = "(", postfix = ")", separator = "")})$originalSignatureType",
+                            "${bridgeSig.joinToString(prefix = "(", postfix = ")", separator = "")}$originalSignatureType",
                             null)
 
                         bridgeMv.visitAnnotation(MixinTypes.SEAM_ADDED.descriptor, true).apply {
@@ -230,16 +280,21 @@ object RedirectAsMixinExtrasModifier : MixinModifier.Complex {
 
                         bridgeMv.visitCode()
 
-                        bridgeMv.visitVarInsn(Opcodes.ALOAD, argTypeCount + offset)
+                        val l0 = Label()
+                        val l1 = Label()
+                        val l2 = Label()
+
+                        bridgeMv.visitLabel(l0)
+                        bridgeMv.visitVarInsn(Opcodes.ALOAD, argTypeCount)
                         bridgeMv.visitInt(argTypeCount)
-                        bridgeMv.visitTypeInsn(Opcodes.ANEWARRAY, BytecodeHelpers.OBJECT_TYPE.descriptor)
+                        bridgeMv.visitTypeInsn(Opcodes.ANEWARRAY, BytecodeHelpers.OBJECT_TYPE.internalName)
 
                         for (i in 0 until argTypeCount) {
                             bridgeMv.visitInsn(Opcodes.DUP)
 
                             val type = bridgeArgs[i]
                             bridgeMv.visitInt(i)
-                            bridgeMv.visitVarInsn(type.getOpcode(Opcodes.ILOAD), i + offset)
+                            bridgeMv.visitVarInsn(type.getOpcode(Opcodes.ILOAD), i)
 
                             when (type) {
                                 Type.BYTE_TYPE -> bridgeMv.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/Byte", "valueOf", "(B)Ljava/lang/Byte;", false)
@@ -255,10 +310,19 @@ object RedirectAsMixinExtrasModifier : MixinModifier.Complex {
                             bridgeMv.visitInsn(Opcodes.AASTORE)
                         }
 
-                        bridgeMv.visitMethodInsn(Opcodes.INVOKEINTERFACE, MixinTypes.OPERATION.internalName, "call", "(Ljava/lang/Object;)Ljava/lang/Object", true)
+                        bridgeMv.visitMethodInsn(Opcodes.INVOKEINTERFACE, MixinTypes.OPERATION.internalName, "call", "([Ljava/lang/Object;)Ljava/lang/Object", true)
                         if (returnType.getOpcode(Opcodes.IRETURN) == Opcodes.ARETURN)
                             bridgeMv.visitTypeInsn(Opcodes.CHECKCAST, returnType.internalName)
+
+                        bridgeMv.visitLabel(l1)
                         bridgeMv.visitInsn(returnType.getOpcode(Opcodes.IRETURN))
+
+                        bridgeMv.visitLabel(l2)
+
+                        for ([index, type] in bridgeArgs.withIndex()) {
+                            val sig = bridgeSig[index]
+                            bridgeMv.visitLocalVariable("var$index", type.descriptor, if (sig == type.descriptor) null else sig, l0, l2, index)
+                        }
 
                         bridgeMv.visitMaxs(0, 0)
                         bridgeMv.visitEnd()
@@ -266,29 +330,21 @@ object RedirectAsMixinExtrasModifier : MixinModifier.Complex {
                         // okay now to replace the redirects.
                         for (insnNode in instructions) {
                             when (insnNode) {
-                                is MethodInsnNode if insnNode.owner == targetInfo.owner && insnNode.name == targetInfo.name && insnNode.desc == targetInfo.desc -> mv.instructions.add(
-                                    MethodInsnNode(
-                                        if (Modifier.isStatic(methodNode.access))
-                                            Opcodes.INVOKESTATIC
-                                        else if (Modifier.isInterface(context.mixinClass.access))
-                                            Opcodes.INVOKEINTERFACE
-                                        else
-                                            Opcodes.INVOKEVIRTUAL,
-                                        context.mixinClass.name, bridgeName, bridgeDesc, Modifier.isInterface(context.mixinClass.access)
+                                is MethodInsnNode if insnNode.owner == targetInfo.owner && insnNode.name == targetInfo.name && insnNode.desc == targetInfo.desc -> {
+                                    mv.instructions.add(VarInsnNode(Opcodes.ALOAD, argTypeCount + offset))
+                                    mv.instructions.add(
+                                        MethodInsnNode(Opcodes.INVOKESTATIC,
+                                            context.mixinClass.name, bridgeName, bridgeDesc, Modifier.isInterface(context.mixinClass.access))
                                     )
-                                )
+                                }
 
-                                is FieldInsnNode if insnNode.owner == targetInfo.owner && insnNode.name == targetInfo.name && insnNode.desc == targetInfo.desc -> mv.instructions.add(
-                                    MethodInsnNode(
-                                        if (Modifier.isStatic(methodNode.access))
-                                            Opcodes.INVOKESTATIC
-                                        else if (Modifier.isInterface(context.mixinClass.access))
-                                            Opcodes.INVOKEINTERFACE
-                                        else
-                                            Opcodes.INVOKEVIRTUAL,
-                                        context.mixinClass.name, bridgeName, bridgeDesc, Modifier.isInterface(context.mixinClass.access)
+                                is FieldInsnNode if insnNode.owner == targetInfo.owner && insnNode.name == targetInfo.name && insnNode.desc == targetInfo.desc -> {
+                                    mv.instructions.add(VarInsnNode(Opcodes.ALOAD, argTypeCount + offset))
+                                    mv.instructions.add(
+                                        MethodInsnNode(Opcodes.INVOKESTATIC,
+                                            context.mixinClass.name, bridgeName, bridgeDesc, Modifier.isInterface(context.mixinClass.access))
                                     )
-                                )
+                                }
 
                                 else -> mv.instructions.add(insnNode.copy(labelLookup))
                             }
@@ -301,6 +357,20 @@ object RedirectAsMixinExtrasModifier : MixinModifier.Complex {
                     }
                 }
 
+                // now to copy the locals... with the addition of the operation!
+                val labels = mv.instructions.filterIsInstance<LabelNode>()
+                val firstLabel = labels.first()
+                val lastLabel = labels.last()
+
+                for (localVariable in originalLocals) {
+                    mv.visitLocalVariable(localVariable.name, localVariable.desc, localVariable.signature, labelLookup.findOrCreateLabel(localVariable.start).label, labelLookup.findOrCreateLabel(localVariable.end).label,
+                        localVariable.index + if (localVariable.index > argTypeCount) 1 else 0)
+                }
+
+                mv.visitLocalVariable($$"seam$injected$original", MixinTypes.OPERATION.descriptor, "L${MixinTypes.OPERATION.internalName}<${BytecodeHelpers.primitiveAsSignature(originalSignatureType)}>;", firstLabel.label, lastLabel.label,
+                    argTypeCount + offset)
+
+                mv.visitMaxs(0, 0)
                 mv.visitEnd()
 
                 context.mixinClass.methods.add(mv)

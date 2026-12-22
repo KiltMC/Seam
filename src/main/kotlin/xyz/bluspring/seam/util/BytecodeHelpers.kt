@@ -39,6 +39,22 @@ object BytecodeHelpers {
         }
     }
 
+    fun primitiveAsSignature(type: String): String {
+        return when (type) {
+            "B" -> "Ljava/lang/Byte;"
+            "C" -> "Ljava/lang/Character;"
+            "D" -> "Ljava/lang/Double;"
+            "F" -> "Ljava/lang/Float;"
+            "I" -> "Ljava/lang/Integer;"
+            "J" -> "Ljava/lang/Long;"
+            "S" -> "Ljava/lang/Short;"
+            "V" -> "Ljava/lang/Void;"
+            "Z" -> "Ljava/lang/Boolean;"
+
+            else -> type
+        }
+    }
+
 //    fun List<AbstractInsnNode>.groupByArgCalls(localVariables: List<LocalVariableNode>): List<List<AbstractInsnNode>> {
 //        val argGroups = mutableListOf<MutableList<AbstractInsnNode>>()
 //        val finalMethodCall = this.filterIsInstance<MethodInsnNode>().lastOrNull()
