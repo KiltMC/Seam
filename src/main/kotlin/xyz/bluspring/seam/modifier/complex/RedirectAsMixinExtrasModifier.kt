@@ -223,6 +223,11 @@ object RedirectAsMixinExtrasModifier : MixinModifier.Complex {
                             "(${originalSignatureArgs.take(argTypeCount + 1).joinToString(prefix = "(", postfix = ")", separator = "")})$originalSignatureType",
                             null)
 
+                        bridgeMv.visitAnnotation(MixinTypes.SEAM_ADDED.descriptor, true).apply {
+                            visit("modifier", Type.getType(RedirectAsMixinExtrasModifier::class.java))
+                            visitEnd()
+                        }
+
                         bridgeMv.visitCode()
 
                         bridgeMv.visitVarInsn(Opcodes.ALOAD, argTypeCount + offset)

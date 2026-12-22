@@ -22,6 +22,7 @@ import org.spongepowered.asm.mixin.gen.Invoker
 import org.spongepowered.asm.mixin.injection.*
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable
+import xyz.bluspring.seam.annotation.SeamAdded
 import xyz.bluspring.seam.annotation.SeamModified
 
 object MixinTypes {
@@ -82,4 +83,5 @@ object MixinTypes {
 
     // Seam annotations
     @JvmField val SEAM_MODIFIED: Type = Type.getType(SeamModified::class.java)
+    @JvmField val SEAM_ADDED: Type = Type.getType(SeamAdded::class.java)
 }

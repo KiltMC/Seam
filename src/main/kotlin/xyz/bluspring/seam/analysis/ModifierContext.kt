@@ -14,6 +14,7 @@ import xyz.bluspring.seam.Seam
 import xyz.bluspring.seam.analysis.annotation.AtData
 import xyz.bluspring.seam.analysis.annotation.SliceData
 import xyz.bluspring.seam.util.MixinHelpers
+import xyz.bluspring.seam.util.MixinTypes
 import java.util.function.BiConsumer
 
 interface ModifierContext {
@@ -23,6 +24,10 @@ interface ModifierContext {
 
     fun findFieldsWithAnnotation(annotationType: Type, searchFlags: Int = AnnotationSearchFlags.DEFAULT, modifier: BiConsumer<FieldNode, MutableMap<String, Any>>) {
         for (fieldNode in this.mixinClass.fields.toList()) {
+            // ignore Seam-added fields
+            if (fieldNode.visibleAnnotations?.any { it.desc == MixinTypes.SEAM_ADDED.descriptor } == true)
+                continue
+
             fun modifyAnnotations(annotationNodes: List<AnnotationNode>?) {
                 if (annotationNodes != null) {
                     MixinHelpers.nestedModifyAnnotations(annotationNodes) { annotationNode ->
@@ -59,6 +64,10 @@ interface ModifierContext {
 
     fun findMethodsWithAnnotation(annotationType: Type, searchFlags: Int = AnnotationSearchFlags.DEFAULT, modifier: BiConsumer<MethodNode, MutableMap<String, Any>>) {
         for (methodNode in this.mixinClass.methods.toList()) {
+            // ignore Seam-added methods
+            if (methodNode.visibleAnnotations?.any { it.desc == MixinTypes.SEAM_ADDED.descriptor } == true)
+                continue
+
             fun modifyAnnotations(annotationNodes: List<AnnotationNode>?) {
                 if (annotationNodes != null) {
                     MixinHelpers.nestedModifyAnnotations(annotationNodes) { annotationNode ->
