@@ -22,7 +22,7 @@ interface ModifierContext {
     var mixinPriority: Int
 
     fun findFieldsWithAnnotation(annotationType: Type, searchFlags: Int = AnnotationSearchFlags.DEFAULT, modifier: BiConsumer<FieldNode, MutableMap<String, Any>>) {
-        for (fieldNode in this.mixinClass.fields) {
+        for (fieldNode in this.mixinClass.fields.toList()) {
             fun modifyAnnotations(annotationNodes: List<AnnotationNode>?) {
                 if (annotationNodes != null) {
                     MixinHelpers.nestedModifyAnnotations(annotationNodes) { annotationNode ->
@@ -58,7 +58,7 @@ interface ModifierContext {
     }
 
     fun findMethodsWithAnnotation(annotationType: Type, searchFlags: Int = AnnotationSearchFlags.DEFAULT, modifier: BiConsumer<MethodNode, MutableMap<String, Any>>) {
-        for (methodNode in this.mixinClass.methods) {
+        for (methodNode in this.mixinClass.methods.toList()) {
             fun modifyAnnotations(annotationNodes: List<AnnotationNode>?) {
                 if (annotationNodes != null) {
                     MixinHelpers.nestedModifyAnnotations(annotationNodes) { annotationNode ->
