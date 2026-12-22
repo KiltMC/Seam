@@ -7,6 +7,7 @@ version = "1.0.0"
 
 repositories {
     mavenCentral()
+    maven("https://mvn.devos.one/releases")
 }
 
 dependencies {
@@ -15,6 +16,7 @@ dependencies {
     implementation(libs.slf4j)
     implementation(libs.guava)
     testImplementation(kotlin("test"))
+    testImplementation(libs.prettylog)
 }
 
 kotlin {

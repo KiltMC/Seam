@@ -9,12 +9,14 @@ mixin-extras = "0.5.5"
 
 slf4j = "2.0.12"
 guava = "32.1.2-jre"
+prettylog = "2.0"
 
 [libraries]
 mixin = { module = "net.fabricmc:sponge-mixin", version.ref = "mixin" }
 mixin-extras = { module = "io.github.llamalad7:mixinextras-common", version.ref = "mixin-extras" }
 slf4j = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
+prettylog = { module = "cz.lukynka:pretty-log-jvm", version.ref = "prettylog" }
 
 [plugins]
 kotlin = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
