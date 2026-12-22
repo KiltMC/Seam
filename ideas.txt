@@ -4,3 +4,6 @@ My current thought process:
   should sort these data instances based on the order that these modifiers are registered in. From there, the modifiers can modify the mixin method nodes directly.
   - There should be a registry that allows "addFirst" and "addLast" and other ordering stuff.
 - Maybe analyze can be fully parallel, while apply is singled?
+
+sudden idea I had, a complex modifier can *in theory* iterate through Kilt's mixins and find a target that it's looking for, and auto-generate a MixinSquared annotation that targets Kilt.
+either Kilt or Seam should really iterate through Kilt's mixins and acquire the added methods and its redirects, then auto-generate @Share annotations.

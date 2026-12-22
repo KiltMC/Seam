@@ -10,15 +10,16 @@ import org.spongepowered.asm.mixin.injection.selectors.MatchResult
 import org.spongepowered.asm.mixin.injection.struct.MemberInfo
 import org.spongepowered.asm.util.Bytecode
 import org.spongepowered.asm.util.Constants
-import xyz.bluspring.seam.MixinHelpers
 import xyz.bluspring.seam.Seam
 import xyz.bluspring.seam.analysis.annotation.AtData
 import xyz.bluspring.seam.analysis.annotation.SliceData
+import xyz.bluspring.seam.util.MixinHelpers
 import java.util.function.BiConsumer
 
 interface ModifierContext {
     val mixinClass: ClassNode
     val targetClasses: Collection<ClassNode>
+    var mixinPriority: Int
 
     fun findFieldsWithAnnotation(annotationType: Type, searchFlags: Int = AnnotationSearchFlags.DEFAULT, modifier: BiConsumer<FieldNode, MutableMap<String, Any>>) {
         for (fieldNode in this.mixinClass.fields) {

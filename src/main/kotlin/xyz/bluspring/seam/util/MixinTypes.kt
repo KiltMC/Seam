@@ -1,4 +1,4 @@
-package xyz.bluspring.seam
+package xyz.bluspring.seam.util
 
 import com.llamalad7.mixinextras.expression.Definition
 import com.llamalad7.mixinextras.expression.Definitions
@@ -9,6 +9,7 @@ import com.llamalad7.mixinextras.injector.ModifyReceiver
 import com.llamalad7.mixinextras.injector.ModifyReturnValue
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import com.llamalad7.mixinextras.sugar.Local
 import com.llamalad7.mixinextras.sugar.ref.*
@@ -21,6 +22,7 @@ import org.spongepowered.asm.mixin.gen.Invoker
 import org.spongepowered.asm.mixin.injection.*
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable
+import xyz.bluspring.seam.annotation.SeamModified
 
 object MixinTypes {
     // Mixin annotations
@@ -68,6 +70,7 @@ object MixinTypes {
     @JvmField val LOCAL_DOUBLE_REF: Type = Type.getType(LocalDoubleRef::class.java)
     @JvmField val LOCAL_FLOAT_REF: Type = Type.getType(LocalFloatRef::class.java)
     @JvmField val LOCAL_REF: Type = Type.getType(LocalRef::class.java)
+    @JvmField val OPERATION: Type = Type.getType(Operation::class.java)
 
     // Mixin types
     @JvmField val CALLBACK_INFO: Type = Type.getType(CallbackInfo::class.java)
@@ -76,4 +79,7 @@ object MixinTypes {
     // MixinExtras wrappers
     @JvmField val SUGAR_WRAPPER: Type = Type.getType("Lcom/llamalad7/mixinextras/sugar/impl/SugarWrapper;")
     @JvmField val FACTORY_REDIRECT_WRAPPER: Type = Type.getType("Lcom/llamalad7/mixinextras/wrapper/factory/FactoryRedirectWrapper;")
+
+    // Seam annotations
+    @JvmField val SEAM_MODIFIED: Type = Type.getType(SeamModified::class.java)
 }

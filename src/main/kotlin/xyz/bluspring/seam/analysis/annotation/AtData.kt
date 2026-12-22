@@ -4,9 +4,9 @@ import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.AnnotationNode
 import org.spongepowered.asm.mixin.injection.At
 import org.spongepowered.asm.mixin.injection.InjectionPoint
-import xyz.bluspring.seam.MixinHelpers
-import xyz.bluspring.seam.MixinTypes
 import xyz.bluspring.seam.util.AnnotationSerializable
+import xyz.bluspring.seam.util.MixinHelpers
+import xyz.bluspring.seam.util.MixinTypes
 import xyz.bluspring.seam.util.createAnnotationValues
 
 /**

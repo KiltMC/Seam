@@ -1,10 +1,12 @@
-package xyz.bluspring.seam
+package xyz.bluspring.seam.util
 
+import org.objectweb.asm.AnnotationVisitor
 import org.objectweb.asm.Type
 import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
 import xyz.bluspring.seam.analysis.annotation.AtData
 import xyz.bluspring.seam.analysis.annotation.SliceData
+import kotlin.math.max
 
 object MixinHelpers {
     private fun <E> mergeNullableCollections(vararg collections: Collection<E>?): Collection<E> {
@@ -287,6 +289,71 @@ object MixinHelpers {
         if (current.isNotEmpty())
             split.add(current.joinToString(""))
         return split
+    }
+
+    // Copied from Type::getArgumentTypes
+    // Modified to handle generic types.
+    fun splitSignature(argumentCount: Int, methodSignature: String): Array<String> {
+        val argumentTypes = Array(argumentCount) { "" }
+        var currentOffset = 1
+        var currentArgumentTypeIndex = 0
+
+        while (methodSignature[currentOffset] != ')') {
+            val currentArgumentTypeOffset = currentOffset
+            while (methodSignature[currentOffset] == '[') {
+                currentOffset++
+            }
+            if (methodSignature[currentOffset++] == 'L') {
+                // Skip the argument descriptor content.
+                var semiColumnOffset = methodSignature.indexOf(';', currentOffset)
+                val genericIndex = methodSignature.indexOf("<", currentOffset)
+                if (genericIndex != -1 && genericIndex < semiColumnOffset) {
+                    var depth = 1
+                    currentOffset = genericIndex+1
+                    while (depth > 0) {
+                        when (methodSignature.get(currentOffset)) {
+                            '<' -> depth++
+                            '>' -> depth--
+                        }
+                        currentOffset++
+                    }
+                    semiColumnOffset = methodSignature.indexOf(';', currentOffset)
+                }
+                currentOffset = max(currentOffset, semiColumnOffset + 1)
+            }
+            argumentTypes[currentArgumentTypeIndex++] = methodSignature.substring(currentArgumentTypeOffset, currentOffset)
+        }
+        return argumentTypes
+    }
+
+    fun getReturnType(desc: String): String {
+        return desc.replaceBefore('(', "").removePrefix("(")
+    }
+
+    fun AnnotationVisitor.writeDataToVisitor(annotationData: Map<String, Any>) {
+        for ((key, value) in annotationData) {
+            writeValueToVisitor(key, value)
+        }
+    }
+
+    fun AnnotationVisitor.writeValueToVisitor(key: String, value: Any) {
+        when (value) {
+            is AnnotationNode -> {
+                visitAnnotation(key, value.desc)
+                    .writeDataToVisitor(annotationValuesToMap(value.values))
+            }
+
+            is List<*> -> {
+                val visitor = visitArray(key)
+                for (v in value) {
+                    visitor.writeValueToVisitor("", v!!)
+                }
+            }
+
+            else -> {
+                visit(key, value)
+            }
+        }
     }
 
     @JvmStatic

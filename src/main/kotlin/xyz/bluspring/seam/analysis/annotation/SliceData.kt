@@ -1,9 +1,9 @@
 package xyz.bluspring.seam.analysis.annotation
 
 import org.objectweb.asm.tree.AnnotationNode
-import xyz.bluspring.seam.MixinHelpers
-import xyz.bluspring.seam.MixinTypes
 import xyz.bluspring.seam.util.AnnotationSerializable
+import xyz.bluspring.seam.util.MixinHelpers
+import xyz.bluspring.seam.util.MixinTypes
 import xyz.bluspring.seam.util.createAnnotationValues
 
 @JvmRecord
