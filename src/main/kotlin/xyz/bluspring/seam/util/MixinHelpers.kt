@@ -70,10 +70,14 @@ object MixinHelpers {
 //        }
 //    }
 
+    fun getMixinAnnotation(classNode: ClassNode): AnnotationNode? {
+        return mergeNullableCollections(classNode.visibleAnnotations, classNode.invisibleAnnotations)
+            .firstOrNull { it.desc == MixinTypes.MIXIN.descriptor }
+    }
+
     fun getMixinClassTargets(
         classNode: ClassNode,
-        mixinAnnotation: AnnotationNode = mergeNullableCollections(classNode.visibleAnnotations, classNode.invisibleAnnotations)
-            .firstOrNull { it.desc == MixinTypes.MIXIN.descriptor }
+        mixinAnnotation: AnnotationNode = getMixinAnnotation(classNode)
             ?: throw IllegalStateException("Failed to locate mixin annotations!"),
         values: Map<String, Any> = annotationValuesToMap(mixinAnnotation.values)
     ): Collection<Type> {
