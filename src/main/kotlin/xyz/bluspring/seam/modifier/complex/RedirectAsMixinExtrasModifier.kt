@@ -374,6 +374,7 @@ object RedirectAsMixinExtrasModifier : MixinModifier.Complex {
                 mv.visitEnd()
 
                 context.mixinClass.methods.add(mv)
+                context.setModified()
             }
         }
     }
