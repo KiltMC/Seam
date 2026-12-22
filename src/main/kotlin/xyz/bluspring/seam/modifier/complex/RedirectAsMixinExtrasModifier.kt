@@ -184,7 +184,7 @@ object RedirectAsMixinExtrasModifier : MixinModifier.Complex {
                     methodNode.exceptions?.toTypedArray())
 
                 mv.visitAnnotation(MixinTypes.SEAM_MODIFIED.descriptor, true).apply {
-                    visit("modifier", RedirectAsMixinExtrasModifier::class.java)
+                    visit("modifier", Type.getType(RedirectAsMixinExtrasModifier::class.java))
                     visit("changes", "@Redirect -> @WrapOperation")
                     visitEnd()
                 }
