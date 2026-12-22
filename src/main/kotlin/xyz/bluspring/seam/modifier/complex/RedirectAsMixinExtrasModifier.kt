@@ -251,7 +251,8 @@ object RedirectAsMixinExtrasModifier : MixinModifier.Complex {
                         }
 
                         bridgeMv.visitMethodInsn(Opcodes.INVOKEINTERFACE, MixinTypes.OPERATION.internalName, "call", "(Ljava/lang/Object;)Ljava/lang/Object", true)
-                        bridgeMv.visitTypeInsn(Opcodes.CHECKCAST, returnType.internalName)
+                        if (returnType.getOpcode(Opcodes.IRETURN) == Opcodes.ARETURN)
+                            bridgeMv.visitTypeInsn(Opcodes.CHECKCAST, returnType.internalName)
                         bridgeMv.visitInsn(returnType.getOpcode(Opcodes.IRETURN))
 
                         bridgeMv.visitMaxs(0, 0)
