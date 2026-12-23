@@ -22,6 +22,7 @@ interface ModifierContext {
     val targetClasses: Collection<ClassNode>
     var mixinPriority: Int
 
+    fun locateClass(type: Type): ClassNode?
     fun setModified()
 
     fun findFieldsWithAnnotation(annotationType: Type, searchFlags: Int = AnnotationSearchFlags.DEFAULT, modifier: BiConsumer<FieldNode, MutableMap<String, Any>>) {

@@ -102,6 +102,8 @@ object MixinModifications {
                 .mapNotNull { targetClassGetter(it) }
             override var mixinPriority: Int = priority
 
+            override fun locateClass(type: Type): ClassNode? = targetClassGetter(type)
+
             override fun setModified() {
                 this.modified = true
             }

@@ -9,7 +9,7 @@ import xyz.bluspring.seam.analysis.annotation.SliceData
 import kotlin.math.max
 
 object MixinHelpers {
-    private fun <E> mergeNullableCollections(vararg collections: Collection<E>?): Collection<E> {
+    fun <E> mergeNullableCollections(vararg collections: Collection<E>?): Collection<E> {
         val merged = mutableListOf<E>()
 
         for (collection in collections) {
