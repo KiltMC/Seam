@@ -4,6 +4,7 @@ import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.AnnotationNode
 import org.spongepowered.asm.mixin.injection.At
 import org.spongepowered.asm.mixin.injection.InjectionPoint
+import org.spongepowered.asm.mixin.injection.struct.MemberInfo
 import xyz.bluspring.seam.util.AnnotationSerializable
 import xyz.bluspring.seam.util.MixinHelpers
 import xyz.bluspring.seam.util.MixinTypes
@@ -35,6 +36,13 @@ data class AtData(
             InjectionPoint.Specifier.valueOf(this.value.split(":")[1])
         else
             InjectionPoint.Specifier.DEFAULT
+
+    fun tryResolveTargetAsMember(): MemberInfo? {
+        if (injectionPoint == "FIELD" || injectionPoint == "METHOD")
+            return MemberInfo.parse(this.target, null)
+
+        return null
+    }
 
     override fun asAnnotationNode(): AnnotationNode {
         val node = AnnotationNode(Opcodes.ASM9, MixinTypes.AT.descriptor)

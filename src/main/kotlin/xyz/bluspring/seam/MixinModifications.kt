@@ -5,6 +5,7 @@ import org.objectweb.asm.tree.ClassNode
 import xyz.bluspring.seam.analysis.ModifierContext
 import xyz.bluspring.seam.modifier.CachingMixinModifier
 import xyz.bluspring.seam.modifier.MixinModifier
+import xyz.bluspring.seam.modifier.complex.AutoRetargetingModifier
 import xyz.bluspring.seam.modifier.complex.LocalVariableRedirectorModifier
 import xyz.bluspring.seam.modifier.complex.RedirectAsMixinExtrasModifier
 import xyz.bluspring.seam.util.MixinHelpers
@@ -22,6 +23,7 @@ object MixinModifications {
 
     @JvmField val REDIRECT_AS_MIXIN_EXTRAS = register(RedirectAsMixinExtrasModifier)
     @JvmField val LOCAL_VARIABLE_REDIRECTOR = register(LocalVariableRedirectorModifier)
+    @JvmField val AUTO_RETARGETING = register(AutoRetargetingModifier)
 
     @JvmStatic
     fun <T : MixinModifier> registerBefore(before: MixinModifier, modifier: T): T {
